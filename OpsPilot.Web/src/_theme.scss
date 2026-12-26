@@ -1,0 +1,12 @@
+@use '@angular/material' as mat;
+@import '@fontsource-variable/inter/index.css';
+@import '@angular/cdk/overlay-prebuilt.css';
+html {
+  @include mat.theme(
+    (
+      color: mat.$violet-palette,
+      typography: Inter,
+      density: -3,
+    )
+  );
+}

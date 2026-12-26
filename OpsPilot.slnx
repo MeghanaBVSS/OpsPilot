@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="OpsPilot.API/OpsPilot.API.csproj" />
+  <Project Path="OpsPilot.Application/OpsPilot.Application.csproj" />
+  <Project Path="OpsPilot.Domain/OpsPilot.Domain.csproj" />
+  <Project Path="OpsPilot.Infrastructure/OpsPilot.Infrastructure.csproj" />
+  <Project Path="OpsPilot.Simulator/OpsPilot.Simulator.csproj" />
+  <Project Path="OpsPilot.Tests/OpsPilot.Tests.csproj" />
+</Solution>

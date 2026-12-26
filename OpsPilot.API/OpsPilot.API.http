@@ -1,0 +1,8 @@
+@OpsPilot.API_HostAddress = https://localhost:7014
+
+# Development HTTPS profile. Expect 401 without an authenticated session.
+# Keep credentials out of this shared request file.
+GET {{OpsPilot.API_HostAddress}}/api/services
+Accept: application/json
+
+###

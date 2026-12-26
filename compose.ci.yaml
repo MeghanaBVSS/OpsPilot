@@ -1,0 +1,12 @@
+services:
+  tests:
+    build:
+      context: .
+      dockerfile: OpsPilot.Tests/Dockerfile
+    environment:
+      OPSPILOT_TEST_SQLSERVER: "Server=sql,1433;Database=OpsPilotContainer;User ID=opspilot_app;Password=${OPS_DB_PASSWORD:?Run setup};Encrypt=True;TrustServerCertificate=True"
+    networks: [database]
+    mem_limit: 1536m
+    cpus: 2
+    depends_on:
+      migrate: {condition: service_completed_successfully}

@@ -1,0 +1,53 @@
+name: OpsPilot CI
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Save verified application images as a workflow artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore OpsPilot.slnx
+      - run: dotnet build OpsPilot.slnx -c Release --no-restore
+      - run: dotnet test OpsPilot.Tests -c Release --no-build
+
+  angular:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OpsPilot.Web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: OpsPilot.Web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  containers:
+    needs: [backend, angular]
+    uses: ./.github/workflows/containers.yml
+    with:
+      package: ${{ github.event_name == 'workflow_dispatch' && inputs.package }}

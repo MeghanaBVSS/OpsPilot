@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      OPSPILOT_SMOKE: "1"

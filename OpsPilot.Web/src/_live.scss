@@ -1,0 +1,79 @@
+nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+nav a {
+  transition:
+    background 0.15s,
+    color 0.15s;
+  border-inline-start: 3px solid transparent;
+}
+nav a:hover {
+  background: var(--field);
+}
+nav a.active {
+  border-color: var(--accent);
+}
+.connection {
+  font-size: 12px;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.connection i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.connection[data-state='Connected'] i {
+  background: var(--green);
+}
+.connection[data-state='Disconnected'] i {
+  background: var(--red);
+}
+button[aria-label='Notifications'] {
+  position: relative;
+}
+.counter {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  background: #b22e4a;
+  color: white;
+  padding: 2px 5px;
+  border-radius: 12px;
+  font-size: 11px;
+}
+a.notice {
+  display: block;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+a.notice:hover,
+.notice.unread {
+  background: var(--field);
+}
+.notice.unread {
+  border-left: 3px solid var(--accent);
+}
+.briefing {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.briefing pre {
+  white-space: pre-wrap;
+  background: var(--field);
+  padding: 12px;
+}
+.briefing li {
+  margin-block: 0.45em;
+}
+.briefing :is(h2, h3, h4) {
+  margin-top: 1em;
+}
+@media (max-width: 800px) {
+  .connection span {
+    display: none;
+  }
+}

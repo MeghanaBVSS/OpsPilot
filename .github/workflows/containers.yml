@@ -1,0 +1,70 @@
+name: Isolated container validation
+on:
+  workflow_call:
+    inputs:
+      package:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare disposable credentials and trusted browser certificate
+        run: |
+          pwsh -NoProfile -File deploy/setup.ps1 -CI
+          sudo apt-get update -qq
+          sudo apt-get install -y libnss3-tools
+          for db in "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"; do
+            mkdir -p "$db"
+            if [ ! -f "$db/cert9.db" ]; then certutil -N -d "sql:$db" --empty-password; fi
+            certutil -A -d "sql:$db" -n OpsPilotCI -t 'C,,' -i .local/web-trust.crt
+          done
+          google-chrome --version
+          npm ci --prefix OpsPilot.Web
+      - name: Build images and run SQL integration tests before the workers start
+        shell: pwsh
+        run: |
+          $Smoke = $true
+          . ./deploy/common.ps1
+          $composeArgs += @('-f', (Join-Path $root 'compose.ci.yaml'))
+          Invoke-OpsCompose config --quiet
+          foreach ($service in 'api','simulator','web','tests') { Invoke-OpsCompose build $service }
+          Invoke-OpsCompose up -d --wait --wait-timeout 300 sql
+          Invoke-OpsCompose run --rm --no-deps migrate
+          Invoke-OpsCompose run --rm --no-deps tests
+      - name: Reapply migrations, verify startup and run Chrome
+        shell: pwsh
+        run: |
+          ./deploy/start.ps1 -Smoke -NoBuild
+          ./deploy/status.ps1 -Smoke
+          ./deploy/smoke.ps1
+      - name: Package tested images on manual request
+        if: inputs.package
+        run: |
+          set -o pipefail
+          docker save opspilot19-smoke-api:local opspilot19-smoke-web:local opspilot19-smoke-simulator:local | gzip > opspilot-images.tar.gz
+          sha256sum opspilot-images.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: inputs.package
+        with:
+          name: opspilot-${{ github.sha }}
+          path: |
+            opspilot-images.tar.gz
+            SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
+      - name: Stop ephemeral project
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path .local/smoke.env) { ./deploy/stop.ps1 -Smoke }
