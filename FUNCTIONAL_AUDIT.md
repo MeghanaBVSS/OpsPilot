@@ -1,6 +1,8 @@
 # OpsPilot | Functional audit
 
-Numbers marked ?local? refer to the private [audit capture index](TEST_RESULTS.md#screenshot-index). Only selected synthetic views are public.
+> Historical baseline from the first release. The [correction matrix](BUG_REPORT.md#portfolio-follow-up) and [regression results](TEST_RESULTS.md#portfolio-regression-run) supersede the findings for the updated source.
+
+Numbers marked `local` refer to the private [audit capture index](TEST_RESULTS.md#screenshot-index). Only selected synthetic views are public.
 
 **26 December 2026 · [Running Docker site](https://127.0.0.1:8443/overview) · Mixed result**
 

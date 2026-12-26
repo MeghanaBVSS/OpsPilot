@@ -20,7 +20,7 @@ public sealed class WorkspaceController(IWorkspace workspace, IWebHostEnvironmen
         simulatorProbe = Environment.GetEnvironmentVariable("OPSPILOT_CONTAINER") == "1"
             ? "http://simulator:17001/health" : null,
         chaos = environment.IsDevelopment() && configuration.GetValue<bool>("Demo:SimulatorEnabled"),
-        provider = environment.IsDevelopment() && copilot.Enabled ? copilot.Provider : null
+        provider = OpsPilot.API.Middleware.LocalCopilotFilter.Available(Request, environment, copilot) ? copilot.Provider : null
     });
 
     [HttpGet("checks")]

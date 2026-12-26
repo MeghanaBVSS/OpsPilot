@@ -1,8 +1,22 @@
 # OpsPilot | Reproducible findings
 
-Numbers marked ?local? refer to the private [audit capture index](TEST_RESULTS.md#screenshot-index). Only selected synthetic views are public.
+Numbers marked `local` refer to the private [audit capture index](TEST_RESULTS.md#screenshot-index). Only selected synthetic views are public.
 
-26 December 2026 · [Evidence and scope](TEST_RESULTS.md). No application changes applied. Priorities reflect operational confusion and frequency. Suggested fixes are design recommendations. Regression checks describe future acceptance criteria.
+26 December 2026 · [Evidence and scope](TEST_RESULTS.md). This section records the original audit before corrections. Priorities reflect operational confusion and frequency. Suggested fixes are design recommendations. Regression checks describe future acceptance criteria.
+
+## Portfolio follow-up
+
+The reproductions below describe the original release. See [current verification](TEST_RESULTS.md#portfolio-regression-run) for the local follow-up.
+
+| Finding | Correction | Regression coverage |
+|---|---|---|
+| 1 | Match the eight displayed hex digits at offset 13 before paging. Retain title and full-number matching and return collisions. | IncidentSearchTests plus browser search against SQL Server |
+| 2 | Render restricted ownership for summaries while retaining the redacted server DTO. | portfolio.spec.ts checks three ownership states and smoke.mjs checks a Viewer |
+| 3 | Distinguish missing observations and insufficient history from measured baseline and spikes. | Four assessments in Vitest and an unprobed service in Chrome |
+| 4 | Offer Assign only for active incidents with management scope. Reload after a conflict. | Role and status matrix, browser checks and a SQL-backed concurrent closure test with one winning writer |
+| 5 | Require measured Operational status for automatic Resolve and explain the monitoring condition. Keep the server's independent conflict check. | Automatic, manual and unknown health cases, live investigation during failure and successful SQL-backed manual resolution |
+| 6 | Derive workspace provider availability from the same local request predicate as the resource filter. Gate navigation, deep links, generation actions and conversation reads. | CopilotApiTests exercises direct, disabled, forwarded, remote and production contexts. Smoke checks production controls. |
+| 7 | Guard account submission and validate form fields, window bounds, chronological dates and optional HTTP probe syntax. | Invalid-input browser scenarios and URL unit cases |
 
 ## 1 · Medium · Searching by the number on screen loses the incident
 

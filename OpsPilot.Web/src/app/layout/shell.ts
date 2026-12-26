@@ -178,7 +178,12 @@ export class Shell {
   popup = signal('');
   groups = ['operations', 'intelligence', 'tools', 'administration'];
   links = computed(() =>
-    menu.filter((m) => this.auth.can(m.scope) && (m.path !== 'chaos' || this.ws.info.data()?.chaos)),
+    menu.filter(
+      (m) =>
+        this.auth.can(m.scope) &&
+        (!['copilot', 'postmortems', 'handover'].includes(m.path) || this.ws.copilotAvailable()) &&
+        (m.path !== 'chaos' || this.ws.info.data()?.chaos),
+    ),
   );
   current = toSignal(
     this.router.events.pipe(

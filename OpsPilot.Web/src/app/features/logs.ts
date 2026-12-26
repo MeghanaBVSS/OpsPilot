@@ -1,4 +1,5 @@
-import { Component, signal, effect } from '@angular/core';
+import { of } from 'rxjs';
+import { Component, signal, effect, computed } from '@angular/core';
 
 import { UI } from '../shared/ui';
 import { LogEntry } from '../shared/operations';
@@ -41,6 +42,9 @@ import { Base } from '../shared/base';
         <option>Source</option>
       </select>
     </div>
+    @if (invalidRange()) {
+      <p role="alert">Until must be later than From.</p>
+    }
     <op-state [state]="logs.state()" />
     @if (logs.data(); as data) {
       <section class="panel">
@@ -66,18 +70,23 @@ export class Logs extends Base {
       this.reset();
     });
   }
+  invalidRange = computed(
+    () => !!this.from() && !!this.to() && Date.parse(this.from()) >= Date.parse(this.to()),
+  );
   logs = query(() =>
-    this.api.get<M.Page<M.Log>>('logs', {
-      serviceId: this.service(),
-      level: this.level(),
-      search: this.search(),
-      pageNumber: this.page(),
-      source: this.source(),
-      traceId: this.trace(),
-      correlationId: this.correlation(),
-      fromDate: fromLocal(this.from()),
-      toDate: fromLocal(this.to()),
-      sortBy: this.sort(),
-    }),
+    this.invalidRange()
+      ? of(null)
+      : this.api.get<M.Page<M.Log>>('logs', {
+          serviceId: this.service(),
+          level: this.level(),
+          search: this.search(),
+          pageNumber: this.page(),
+          source: this.source(),
+          traceId: this.trace(),
+          correlationId: this.correlation(),
+          fromDate: fromLocal(this.from()),
+          toDate: fromLocal(this.to()),
+          sortBy: this.sort(),
+        }),
   );
 }

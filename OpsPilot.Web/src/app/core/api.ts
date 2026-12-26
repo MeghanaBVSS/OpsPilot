@@ -112,6 +112,7 @@ export class Workspace {
   auth = inject(Session);
   live = inject(Live);
   info = query(() => this.api.get<Info>('workspace'));
+  copilotAvailable = computed(() => !!this.info.data()?.provider && this.auth.can('operate'));
   services = query(() => this.api.get<Service[]>('services'));
   private updates = this.live.watch(health, this.services.refresh);
   list = computed(() => this.services.data() ?? []);

@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { intelligence } from '../core/live';
 import { Component, signal, computed } from '@angular/core';
 
@@ -49,18 +50,31 @@ export class Patterns extends Base {
   template:
     `<op-header title="Anomalies"><label>Window in minutes<input type="number" min="1" max="1440" [(ngModel)]="minutes"></label></op-header>` +
     filters +
-    `<op-state [state]="rows.state()"/>@if(rows.data();as d){@for(a of d.items;track a.serviceId){<op-panel [title]="a.serviceName"><op-badge action [value]="a.assessment.isAnomaly?'Anomaly':'Baseline'"/><div class="pad stack">Observed {{a.assessment.observed??'—'}} · Expected {{(a.assessment.expected|number:'1.0-2')??'—'}} · Score {{(a.assessment.score|number:'1.0-2')??'—'}}<p>{{a.assessment.explanation}}</p><a routerLink="/incidents" [queryParams]="{serviceId:a.serviceId}">Related incidents →</a></div><op-chart [values]="a.baseline" [labels]="labels" label="Previous windows"/></op-panel>}@empty{<op-state [empty]="true"/>}<op-pager [page]="page()" [total]="d.totalCount" (change)="page.set($event)"/>}`,
+    `@if (!validWindow()) { <p role="alert">Enter a whole number from 1 to 1440 minutes.</p> }
+    <op-state [state]="rows.state()"/>@if(rows.data();as d){@for(a of d.items;track a.serviceId){<op-panel [title]="a.serviceName"><op-badge action [value]="assessmentLabel(a.assessment)"/><div class="pad stack">Observed {{a.assessment.observed??'—'}} · Expected {{(a.assessment.expected|number:'1.0-2')??'—'}} · Score {{(a.assessment.score|number:'1.0-2')??'—'}}<p>{{a.assessment.explanation}}</p><a routerLink="/incidents" [queryParams]="{serviceId:a.serviceId}">Related incidents →</a></div><op-chart [values]="a.baseline" [labels]="labels" label="Previous windows"/></op-panel>}@empty{<op-state [empty]="true"/>}<op-pager [page]="page()" [total]="d.totalCount" (change)="page.set($event)"/>}`,
 })
 export class Anomalies extends Base {
   private updates = this.ws.live.watch(intelligence, () => this.rows.refresh());
   minutes = signal(15);
+  assessmentLabel = assessmentLabel;
+  validWindow = computed(
+    () => Number.isInteger(this.minutes()) && this.minutes() >= 1 && this.minutes() <= 1440,
+  );
   labels = ['-8', '-7', '-6', '-5', '-4', '-3', '-2', '-1'];
   rows = query(() =>
-    this.api.get<M.Page<M.Anomaly>>('anomalies', {
-      includeNormal: true,
-      serviceId: this.service(),
-      windowMinutes: this.minutes(),
-      pageNumber: this.page(),
-    }),
+    !this.validWindow()
+      ? of(null)
+      : this.api.get<M.Page<M.Anomaly>>('anomalies', {
+          includeNormal: true,
+          serviceId: this.service(),
+          windowMinutes: this.minutes(),
+          pageNumber: this.page(),
+        }),
   );
+}
+
+export function assessmentLabel(a: M.Assessment) {
+  if (a.observed == null) return 'No telemetry';
+  if (a.expected == null || a.score == null) return 'Insufficient history';
+  return a.isAnomaly ? 'Anomaly' : 'Baseline';
 }

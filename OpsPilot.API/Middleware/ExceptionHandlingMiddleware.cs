@@ -47,6 +47,7 @@ public class ExceptionHandlingMiddleware
         var statusCode = exception switch
         {
             ConflictException => 409,
+            DbUpdateConcurrencyException => 409,
             BusinessRuleException => 400,
 
             DbUpdateException
@@ -90,6 +91,7 @@ public class ExceptionHandlingMiddleware
             Detail = exception switch
             {
                 ConflictException => exception.Message,
+                DbUpdateConcurrencyException => "The record changed. Refresh and retry if still applicable.",
                 BusinessRuleException => exception.Message,
                 _ when statusCode == 409 =>
                     "The operation conflicts with existing records.",

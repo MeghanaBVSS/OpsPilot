@@ -1,3 +1,4 @@
+param([switch]$Demo)
 $Smoke = $true
 . "$PSScriptRoot/common.ps1"
 $simulator = Invoke-OpsCompose ps --status running -q simulator
@@ -22,7 +23,7 @@ try {
         $previous[$name] = [Environment]::GetEnvironmentVariable($name)
         [Environment]::SetEnvironmentVariable($name, $settings[$name])
     }
-    node e2e/smoke.mjs --container
+    if ($Demo) { node e2e/demo.mjs } else { node e2e/smoke.mjs --container }
     if ($LASTEXITCODE) { throw 'Container Playwright smoke failed.' }
 } finally {
     foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }

@@ -1,7 +1,7 @@
 import { incidents, shortIncident, intelligence } from '../core/live';
 import { Component, signal, input } from '@angular/core';
 
-import { of, forkJoin, switchMap } from 'rxjs';
+import { of, forkJoin, switchMap, tap } from 'rxjs';
 
 import { UI } from '../shared/ui';
 import { Impact, IncidentTable } from '../shared/operations';
@@ -94,14 +94,21 @@ export class Incidents extends Base {
       <div class="panel pad stack">
         <div class="row wrap">
           Detected {{ stamp(d.i.detectedAt, true) }} · Resolved {{ stamp(d.i.resolvedAt, true) }} ·
-          {{ d.i.assignedTeam || 'Unassigned' }}
+          {{ ownership(auth.can('operate'), d.i.assignedTeam) }}
         </div>
         <p>{{ d.i.description }} {{ d.i.resolutionNotes }}</p>
         <div class="row wrap">
           @for (t of d.ops?.transitions; track t.name) {
-            <button (click)="change(t.name)">{{ titles[t.name] || t.name }}</button>
+            @if (t.name === 'Resolved' && needsRecovery(d.i, serviceHealth())) {
+              <small>
+                Resolve requires an Operational health check. Monitoring can resolve this incident
+                automatically.
+              </small>
+            } @else {
+              <button (click)="change(t.name)">{{ titles[t.name] || t.name }}</button>
+            }
           }
-          @if (auth.can('manage')) {
+          @if (canAssign(auth.can('manage'), d.i.status)) {
             <button (click)="change('Assign')">Assign</button>
           }
         </div>
@@ -111,9 +118,11 @@ export class Incidents extends Base {
           <a class="btn primary" routerLink="/rca" [queryParams]="{ incidentId: id() }">
             Root cause analysis
           </a>
-          <a class="btn" routerLink="/copilot" [queryParams]="{ incidentId: id() }">AI Copilot</a>
-          @if (auth.can('manage')) {
-            <a class="btn" routerLink="/postmortems" [queryParams]="{ incidentId: id() }">Postmortem</a>
+          @if (ws.copilotAvailable()) {
+            <a class="btn" routerLink="/copilot" [queryParams]="{ incidentId: id() }">AI Copilot</a>
+            @if (auth.can('manage')) {
+              <a class="btn" routerLink="/postmortems" [queryParams]="{ incidentId: id() }">Postmortem</a>
+            }
           }
         </div>
         <div class="split">
@@ -154,6 +163,13 @@ export class Incidents extends Base {
   `,
 })
 export class IncidentDetails extends Base {
+  ownership = ownership;
+  needsRecovery = needsRecovery;
+  canAssign = canAssign;
+  serviceHealth() {
+    const id = this.data.data()?.i.serviceId;
+    return this.ws.list().find((s) => s.id === id)?.status;
+  }
   id = input.required<string>();
   log = signal<M.Log | null>(null);
   titles: Record<string, string> = {
@@ -216,15 +232,36 @@ export class IncidentDetails extends Base {
     });
     if (notes === undefined) return;
     this.run(
-      this.api.patch(
-        'incidents/' +
-          this.id() +
-          '/' +
-          (assign ? 'assign' : resolve ? 'resolve' : status === 'Acknowledged' ? 'acknowledge' : 'status'),
-        assign ? { assignedTeam: notes } : resolve ? { resolutionNotes: notes } : { status, notes },
-      ),
+      this.api
+        .patch(
+          'incidents/' +
+            this.id() +
+            '/' +
+            (assign ? 'assign' : resolve ? 'resolve' : status === 'Acknowledged' ? 'acknowledge' : 'status'),
+          assign ? { assignedTeam: notes } : resolve ? { resolutionNotes: notes } : { status, notes },
+        )
+        .pipe(
+          tap({
+            error: (e) => {
+              if (e.status === 409) {
+                this.ws.invalidate();
+                this.data.reload();
+              }
+            },
+          }),
+        ),
       () => this.data.reload(),
       'Incident updated',
     );
   }
+}
+
+export function ownership(visible: boolean, team: string | null) {
+  return visible ? team || 'Unassigned' : 'Ownership restricted';
+}
+export function canAssign(manager: boolean, status: M.Phase) {
+  return manager && status !== 'Closed' && status !== 'Resolved';
+}
+export function needsRecovery(i: Pick<M.Incident, 'isAutomaticallyCreated'>, status?: M.Health) {
+  return i.isAutomaticallyCreated && status !== 'Operational';
 }

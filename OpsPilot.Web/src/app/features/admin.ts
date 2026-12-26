@@ -10,36 +10,65 @@ import { Base } from '../shared/base';
   template: `
     <op-header title="Users"><button class="primary" (click)="edit()">Create user</button></op-header>
     @if (form) {
-      <form class="panel stack pad" (ngSubmit)="save()">
+      <form class="panel stack pad" #account="ngForm" (ngSubmit)="account.valid && save()">
         <label>
           Display name
-          <input name="name" required [(ngModel)]="form.displayName" />
+          <input
+            name="name"
+            #display="ngModel"
+            maxlength="100"
+            pattern=".*\\S.*"
+            required
+            [(ngModel)]="form.displayName"
+          />
         </label>
+        @if (display.invalid && display.touched) {
+          <small role="alert">Enter a display name.</small>
+        }
         @if (!form.id) {
           <label>
             Email
-            <input name="email" type="email" required [(ngModel)]="form.email" />
+            <input
+              name="email"
+              type="email"
+              email
+              #address="ngModel"
+              maxlength="256"
+              required
+              [(ngModel)]="form.email"
+            />
           </label>
+          @if (address.invalid && address.touched) {
+            <small role="alert">Enter a valid email address.</small>
+          }
           <label>
             Temporary password
             <input
               type="password"
               name="password"
+              #temporary="ngModel"
+              maxlength="256"
               autocomplete="new-password"
               required
               minlength="12"
               [(ngModel)]="form.password"
             />
           </label>
+          @if (temporary.invalid && temporary.touched) {
+            <small role="alert">Use at least 12 characters with mixed case, a number and a symbol.</small>
+          }
         }
         <label>
           Roles
-          <select multiple name="roles" required [(ngModel)]="form.roles">
+          <select multiple name="roles" #access="ngModel" required [(ngModel)]="form.roles">
             @for (r of roles.data(); track r) {
               <option>{{ r }}</option>
             }
           </select>
         </label>
+        @if (access.invalid) {
+          <small role="alert">Choose at least one role.</small>
+        }
         @if (form.id) {
           <label>
             Active
@@ -51,7 +80,7 @@ import { Base } from '../shared/base';
           </label>
         }
         <div class="row">
-          <button class="primary" [disabled]="pending()">Save user</button>
+          <button class="primary" [disabled]="!account.valid || pending()">Save user</button>
           <button type="button" (click)="form = null">Cancel</button>
         </div>
       </form>

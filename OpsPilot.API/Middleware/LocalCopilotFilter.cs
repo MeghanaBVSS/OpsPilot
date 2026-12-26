@@ -12,15 +12,19 @@ public sealed class LocalCopilotFilter(IWebHostEnvironment environment, CopilotO
     private static bool Local(string name) => name.Equals("localhost", StringComparison.OrdinalIgnoreCase)
         || IPAddress.TryParse(name, out var address) && IPAddress.IsLoopback(address);
 
+    public static bool Available(HttpRequest request, IWebHostEnvironment environment, CopilotOptions options)
+    {
+        var headers = request.Headers;
+        return environment.IsDevelopment() && options.Enabled &&
+            request.HttpContext.Connection.RemoteIpAddress is { } remote && IPAddress.IsLoopback(remote) &&
+            Local(request.Host.Host) && !headers.ContainsKey("Forwarded") && !headers.ContainsKey("X-Forwarded-For") &&
+            !headers.ContainsKey("X-Real-IP") && headers["Sec-Fetch-Site"] != "cross-site" &&
+            (!headers.ContainsKey("Origin") || (Uri.TryCreate(headers.Origin, UriKind.Absolute, out var origin) && Local(origin.Host)));
+    }
+
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
-        var request = context.HttpContext.Request;
-        var headers = request.Headers;
-        if (!environment.IsDevelopment() || !options.Enabled ||
-            context.HttpContext.Connection.RemoteIpAddress is not { } remote || !IPAddress.IsLoopback(remote) ||
-            !Local(request.Host.Host) || headers.ContainsKey("Forwarded") || headers.ContainsKey("X-Forwarded-For") ||
-            headers.ContainsKey("X-Real-IP") || headers["Sec-Fetch-Site"] == "cross-site" ||
-            (headers.ContainsKey("Origin") && (!Uri.TryCreate(headers.Origin, UriKind.Absolute, out var origin) || !Local(origin.Host))))
+        if (!Available(context.HttpContext.Request, environment, options))
         {
             context.Result = new NotFoundResult();
             return;

@@ -102,6 +102,7 @@ export interface Incident {
   description: string | null;
   severity: Severity;
   status: Phase;
+  isAutomaticallyCreated: boolean;
   assignedTeam: string | null;
   detectedAt: string;
   resolvedAt: string | null;

@@ -451,6 +451,7 @@ namespace OpsPilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Title")

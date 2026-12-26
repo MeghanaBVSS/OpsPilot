@@ -37,9 +37,17 @@ public class IncidentManager : IIncidentManager
         {
             var search = filter.Search.Trim();
 
+            // The UI displays INC- plus the first eight hex digits after the date.
+            // Keep collisions in the result and apply the filter before paging.
+            var prefix = search.Length == 12 && search.StartsWith("INC-", StringComparison.OrdinalIgnoreCase)
+                && search[4..].All(Uri.IsHexDigit)
+                ? search[4..].ToUpperInvariant() : null;
             query = query.Where(x =>
                 x.Title.Contains(search)
-                || x.IncidentNumber.Contains(search));
+                || x.IncidentNumber.Contains(search)
+                || (prefix != null && x.IncidentNumber.Length == 45
+                    && x.IncidentNumber.StartsWith("INC-") && x.IncidentNumber.Substring(12, 1) == "-"
+                    && x.IncidentNumber.Substring(13, 8).ToUpper() == prefix));
         }
 
         // Filter by incident status
@@ -386,6 +394,7 @@ public async Task<IncidentDto?> UpdateStatusAsync(
     EnsureValidTransition(previousStatus, newStatus);
 
     incident.Status = newStatus;
+    if (newStatus == IncidentStatus.Closed) incident.ClosedAt = DateTime.UtcNow;
     incident.UpdatedAt = DateTime.UtcNow;
 
     var description =

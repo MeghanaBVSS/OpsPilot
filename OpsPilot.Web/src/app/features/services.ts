@@ -83,7 +83,11 @@ export class Services extends Base {
     <op-header [title]="id() ? 'Edit service' : 'Register service'" />
     <op-state [state]="record.state()" />
     @if (record.data(); as s) {
-      <form class="panel pad stack" #f="ngForm" (ngSubmit)="f.valid && save(s)">
+      <form
+        class="panel pad stack"
+        #f="ngForm"
+        (ngSubmit)="f.valid && validProbe(s.healthCheckUrl) && save(s)"
+      >
         <div class="split">
           <label>
             Service name
@@ -110,6 +114,9 @@ export class Services extends Base {
           Health check URL
           <input type="url" name="url" [(ngModel)]="s.healthCheckUrl" />
         </label>
+        @if (!validProbe(s.healthCheckUrl)) {
+          <small role="alert">Enter an absolute HTTP or HTTPS URL without credentials.</small>
+        }
         <small>Allowed probe · {{ url() }}</small>
         <label>
           Description
@@ -145,7 +152,9 @@ export class Services extends Base {
         </div>
         <div class="row end">
           <a routerLink="/services">Cancel</a>
-          <button class="primary" [disabled]="!f.valid || pending()">Save service</button>
+          <button class="primary" [disabled]="!f.valid || !validProbe(s.healthCheckUrl) || pending()">
+            Save service
+          </button>
         </div>
       </form>
     }
@@ -154,6 +163,7 @@ export class Services extends Base {
 export class ServiceForm extends Base {
   id = input<string>();
   types = M.types;
+  validProbe = validProbe;
   url = computed(
     () =>
       this.ws.info.data()?.simulatorProbe ??
@@ -338,3 +348,14 @@ export class ServiceDetails extends Base {
   }
 }
 import { map } from 'rxjs';
+
+export function validProbe(value?: string | null) {
+  if (!value) return true;
+  if (!/^https?:\/\/[^\s/]/i.test(value) || /\s/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}

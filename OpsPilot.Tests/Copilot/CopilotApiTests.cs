@@ -81,7 +81,22 @@ public sealed class CopilotApiTests
         await using var host = Configure(app, capture, local, development, enabled);
         using var client = ApiTestHost.Client(host);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/copilot/handover", null)).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await client.GetFromJsonAsync<JsonElement>("/api/workspace")).GetProperty("provider").ValueKind);
         Assert.Empty(capture.Requests);
+    }
+
+    [Fact]
+    public async Task WorkspaceAdvertisesOnlyDirectLocalMock()
+    {
+        var options = new DbContextOptionsBuilder<OpsPilotDbContext>().UseSqlite("Data Source=:memory:").Options;
+        await using var app = ApiTestHost.Host(options);
+        await using var host = Configure(app, new Capture());
+        using var client = ApiTestHost.Client(host);
+        async Task<JsonElement> Provider() =>
+            (await client.GetFromJsonAsync<JsonElement>("/api/workspace")).GetProperty("provider");
+        Assert.Equal("Mock", (await Provider()).GetString());
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", "127.0.0.1");
+        Assert.Equal(JsonValueKind.Null, (await Provider()).ValueKind);
     }
 
     [Fact]

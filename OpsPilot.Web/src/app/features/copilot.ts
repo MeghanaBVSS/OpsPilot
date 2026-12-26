@@ -80,56 +80,62 @@ export class Answer extends Base {
       title="AI Copilot"
       [sub]="(ws.info.data()?.provider || 'Unavailable') + ' · Evidence-grounded assistant'"
     >
-      <button [disabled]="!incident() || pending()" (click)="create()">New conversation</button>
+      @if (ws.copilotAvailable()) {
+        <button [disabled]="!incident() || pending()" (click)="create()">New conversation</button>
+      }
     </op-header>
-    <op-picker [id]="incident()" (select)="choose($event)" />
-    @if (incident()) {
-      <div class="filters">
-        <select aria-label="History" [(ngModel)]="chat" (change)="brief.set(null)">
-          <option value="">Conversation history</option>
-          @for (c of history.data(); track c.id) {
-            <option [value]="c.id">{{ stamp(c.createdAt, true) }} · {{ c.turnCount }} turns</option>
-          }
-        </select>
-        @for (task of ['summary', 'explain-root-cause', 'troubleshooting']; track task) {
-          <button (click)="generate(task)">{{ task.replaceAll('-', ' ') | titlecase }}</button>
-        }
-      </div>
-      <op-state [state]="history.state()" />
-      <op-state [state]="turns.state()" />
-      @for (t of turns.data()?.items; track t.id) {
-        <div class="question">{{ t.question }}</div>
-        <op-answer [answer]="t.response" />
-      }
-      @if (brief(); as b) {
-        <op-answer [answer]="b" />
-      }
-      <div class="panel stack pad">
+    @if (!ws.copilotAvailable()) {
+      <p role="status">Copilot requires an enabled, direct local Development connection.</p>
+    } @else {
+      <op-picker [id]="incident()" (select)="choose($event)" />
+      @if (incident()) {
         <div class="filters">
-          @for (
-            q of ['What happened?', 'What is the likely root cause?', 'What should I investigate?'];
-            track q
-          ) {
-            <button (click)="question = q">{{ q }}</button>
+          <select aria-label="History" [(ngModel)]="chat" (change)="brief.set(null)">
+            <option value="">Conversation history</option>
+            @for (c of history.data(); track c.id) {
+              <option [value]="c.id">{{ stamp(c.createdAt, true) }} · {{ c.turnCount }} turns</option>
+            }
+          </select>
+          @for (task of ['summary', 'explain-root-cause', 'troubleshooting']; track task) {
+            <button (click)="generate(task)">{{ task.replaceAll('-', ' ') | titlecase }}</button>
           }
         </div>
-        <form class="row" (ngSubmit)="ask()">
-          <input
-            class="grow"
-            aria-label="Question"
-            name="question"
-            placeholder="Ask about this incident…"
-            [(ngModel)]="question"
-            required
-            minlength="2"
-            maxlength="1000"
-          />
-          <button class="primary" [disabled]="pending() || question.trim().length < 2">Send</button>
-        </form>
-      </div>
-    }
-    @if (pending()) {
-      <p role="status">Generating…</p>
+        <op-state [state]="history.state()" />
+        <op-state [state]="turns.state()" />
+        @for (t of turns.data()?.items; track t.id) {
+          <div class="question">{{ t.question }}</div>
+          <op-answer [answer]="t.response" />
+        }
+        @if (brief(); as b) {
+          <op-answer [answer]="b" />
+        }
+        <div class="panel stack pad">
+          <div class="filters">
+            @for (
+              q of ['What happened?', 'What is the likely root cause?', 'What should I investigate?'];
+              track q
+            ) {
+              <button (click)="question = q">{{ q }}</button>
+            }
+          </div>
+          <form class="row" (ngSubmit)="ask()">
+            <input
+              class="grow"
+              aria-label="Question"
+              name="question"
+              placeholder="Ask about this incident…"
+              [(ngModel)]="question"
+              required
+              minlength="2"
+              maxlength="1000"
+            />
+            <button class="primary" [disabled]="pending() || question.trim().length < 2">Send</button>
+          </form>
+        </div>
+      }
+      @if (pending()) {
+        <p role="status">Generating…</p>
+      }
     }
     @if (error()) {
       <button (click)="retry()">{{ error() }} · Retry</button>
@@ -143,12 +149,12 @@ export class Copilot extends Base {
   path = 'copilot/conversations';
   retry = () => {};
   history = query(() =>
-    this.incident()
+    this.ws.copilotAvailable() && this.incident()
       ? this.api.get<M.Conversation[]>(this.path, { incidentId: this.incident(), pageSize: 100 })
       : of([]),
   );
   turns = query(() =>
-    this.chat()
+    this.ws.copilotAvailable() && this.chat()
       ? this.api.get<M.Page<M.Turn>>(this.path + '/' + this.chat() + '/messages', { pageSize: 100 })
       : of(null),
   );
@@ -198,14 +204,18 @@ export class Copilot extends Base {
       [title]="shift ? 'Shift handover' : 'Postmortems'"
       [sub]="shift ? 'Active incidents and outstanding actions' : 'AI draft · Human review required'"
     />
-    @if (!shift) {
-      <op-picker [id]="incident()" (select)="incident.set($event); report.set(null)" />
-    }
-    <button class="primary" [disabled]="pending() || (!shift && !incident())" (click)="generate()">
-      {{ pending() ? 'Generating…' : shift ? 'Generate handover' : 'Generate postmortem' }}
-    </button>
-    @if (report(); as b) {
-      <op-answer [answer]="b" />
+    @if (!ws.copilotAvailable()) {
+      <p role="status">Copilot reports require an enabled, direct local Development connection.</p>
+    } @else {
+      @if (!shift) {
+        <op-picker [id]="incident()" (select)="incident.set($event); report.set(null)" />
+      }
+      <button class="primary" [disabled]="pending() || (!shift && !incident())" (click)="generate()">
+        {{ pending() ? 'Generating…' : shift ? 'Generate handover' : 'Generate postmortem' }}
+      </button>
+      @if (report(); as b) {
+        <op-answer [answer]="b" />
+      }
     }
   `,
 })

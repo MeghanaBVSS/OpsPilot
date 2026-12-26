@@ -142,6 +142,20 @@ try {
     await restricted('copilot/conversations?incidentId=00000000-0000-0000-0000-000000000001');
     await mode('healthy');
   } else assert.equal(workspace.chaos, true);
+  if (container) {
+    report('Restricted AI navigation and deep links');
+    assert.equal(
+      await page
+        .locator('aside a[href="/copilot"], aside a[href="/postmortems"], aside a[href="/handover"]')
+        .count(),
+      0,
+    );
+    for (const path of ['copilot', 'postmortems', 'handover']) {
+      await go(path + '?incidentId=00000000-0000-0000-0000-000000000001');
+      await visible('direct local Development connection');
+      assert.equal(await page.getByRole('button', { name: /Send|Generate|New conversation/ }).count(), 0);
+    }
+  }
   report('Register synthetic services');
   const create = (name, healthCheckUrl) =>
     api('services', {
@@ -188,6 +202,27 @@ try {
   await go('incidents/' + incident.id);
   await visible('Correlated evidence');
   assert.ok((await api('incidents/' + incident.id + '/correlation')).logs.items.length);
+  if (container) {
+    report('Displayed ID search and recovery guard');
+    const short = 'INC-' + incident.incidentNumber.slice(13, 21).toUpperCase();
+    await go('incidents');
+    const result = page.waitForResponse((r) => new URL(r.url()).searchParams.get('search') === short);
+    await page.getByPlaceholder('Search incidents').fill(short);
+    assert.ok((await (await result).json()).items.some((i) => i.id === incident.id));
+    await page
+      .locator('op-incidents a[href="/incidents/' + incident.id + '"]')
+      .first()
+      .click();
+    await visible('Correlated evidence');
+    await page.getByRole('button', { name: 'Assign', exact: true }).waitFor();
+    for (const action of ['Acknowledge', 'Investigate']) {
+      await button(action);
+      await page.locator('textarea[name=answer]').fill('Synthetic investigation');
+      await button('Confirm');
+    }
+    await visible('Resolve requires an Operational health check');
+    assert.equal(await page.getByRole('button', { name: 'Resolve', exact: true }).count(), 0);
+  }
   await go('logs');
   await visible('Synthetic payment failure ' + tag);
   report('Graph');
@@ -230,6 +265,48 @@ try {
     await button('Generate handover');
     await visible('Supporting evidence');
   }
+  if (container) {
+    report('Resolved and closed assignment rules');
+    await go('incidents/' + incident.id);
+    await visible('Correlated evidence');
+    const assign = page.getByRole('button', { name: 'Assign', exact: true });
+    assert.equal(await assign.count(), 0);
+    await button('Close');
+    await page.locator('textarea[name=answer]').fill('Synthetic recovery verified');
+    await button('Confirm');
+    await page.locator('op-header op-badge').filter({ hasText: 'Closed' }).waitFor();
+    assert.equal(await assign.count(), 0);
+    report('Form validation and missing telemetry');
+    const errors = [];
+    page.on('response', (r) => {
+      if (r.status() === 400) errors.push(new URL(r.url()).pathname);
+    });
+    await go('users');
+    await button('Create user');
+    assert.ok(await page.getByRole('button', { name: 'Save user' }).isDisabled());
+    await page.locator('input[name=name]').fill('  ');
+    await page.locator('input[name=email]').fill('invalid');
+    await page.locator('input[name=password]').focus();
+    await visible('Enter a valid email address');
+    await visible('Enter a display name');
+    await button('Cancel');
+    await go('anomalies');
+    await page.getByLabel('Service', { exact: true }).selectOption(child.id);
+    await page.locator('op-badge').filter({ hasText: 'No telemetry' }).first().waitFor();
+    await page.locator('input[type=number]').fill('0');
+    await visible('whole number');
+    await go('logs');
+    const dates = page.locator('input[type=datetime-local]');
+    await dates.first().fill('2026-12-02T12:00');
+    await dates.last().fill('2026-12-01T12:00');
+    await visible('Until must be later');
+    await go('services/new');
+    await page.locator('input[name=name]').fill('Synthetic invalid');
+    await page.locator('input[name=url]').fill('invalid address');
+    await visible('absolute HTTP');
+    assert.ok(await page.getByRole('button', { name: 'Save service' }).isDisabled());
+    assert.deepEqual(errors, []);
+  }
   report('Additional views');
   await page.setViewportSize({ width: 820, height: 920 });
   await go('patterns');
@@ -249,6 +326,9 @@ try {
   await button('Sign out');
   await page.waitForURL('**/login');
   await login(viewer, pw);
+  await go('incidents/' + incident.id);
+  await visible('Ownership restricted');
+  assert.equal(await page.getByText('Unassigned', { exact: false }).count(), 0);
   await go('logs');
   await visible('Access restricted');
   assert.equal(await page.getByText('Chaos Lab').count(), 0);

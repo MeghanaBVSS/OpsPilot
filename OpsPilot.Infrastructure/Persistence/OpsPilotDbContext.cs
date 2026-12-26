@@ -188,6 +188,8 @@ public class OpsPilotDbContext : IdentityDbContext<OperatorUser>
         {
             entity.HasKey(x => x.Id);
 
+            // Reject stale transitions in the same transaction as their timeline writes.
+            entity.Property(x => x.Status).IsConcurrencyToken();
             entity.Property(x => x.IncidentNumber)
                 .IsRequired()
                 .HasMaxLength(50);

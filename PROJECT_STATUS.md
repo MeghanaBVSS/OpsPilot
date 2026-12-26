@@ -369,3 +369,15 @@ SQL Server 2022 Developer was pulled from Microsoft. Both independent databases 
 - Chrome verified the regular [login](https://127.0.0.1:8443/login), authenticated administrator profile, overview redirect, connected SignalR WebSocket, both secure HttpOnly Strict cookies, refresh and logout. The regular SQL restart retained one administrator, ten audit entries including the bootstrap event, and five migration records. No synthetic monitored services were copied into this database.
 
 The existing host SQL Server databases were untouched. No external push or deployment occurred. The standalone Angular unit suite, hosted workflow and optional artifact packaging were not rerun in this local verification.
+
+## Portfolio readiness — 26 December 2026
+
+[Original Actions run](https://github.com/MeghanaBVSS/OpsPilot/actions/runs/51937331683) passed all three jobs on b9a411e. Node 20 runtime warnings prompted local updates to four Actions dependencies. The application toolchain remains .NET 10 and Node 22. The live README badge reflects the published branch. See [GitHub Actions](https://github.com/MeghanaBVSS/OpsPilot/actions/workflows/ci.yml) for commit-specific hosted results. Image packaging is optional.
+
+The [seven audit findings](BUG_REPORT.md#portfolio-follow-up) now have corrections and regression coverage. The updated API and browser use the same local Copilot capability decision. Server role, lifecycle, health and destination checks remain authoritative. No schema changes were needed.
+
+The isolated project supports an [optional recruiter walkthrough](README.md#optional-recruiter-demo). It uses synthetic service registrations, two dependency edges, an actual simulator failure and recovery, 33 log records and a persisted root cause analysis. Running the demo twice verified the same counts. Keep this workload separate from the regular stack.
+
+See the [portfolio regression results](TEST_RESULTS.md#portfolio-regression-run) for the current 155 SQL-enabled backend tests, 17 frontend tests, browser checks and limitations. Earlier results and IDs in this file describe historical builds.
+
+The regular Docker project was rebuilt with its existing volumes. The migration job exited successfully and all four long-running containers reported healthy. The [verification record](TEST_RESULTS.md#portfolio-regression-run) includes the regular browser checks and SQL-backed concurrent closure test. The [release page](https://github.com/MeghanaBVSS/OpsPilot/releases/tag/v1.0.0) records the final hosted workflow for the tagged commit. External AI requests remain disabled in Docker and no external provider was verified.

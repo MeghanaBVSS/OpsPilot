@@ -10,7 +10,7 @@
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?logo=angular)
 ![SQL Server 2022](https://img.shields.io/badge/SQL_Server-2022-40546A)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-1769AA?logo=docker&logoColor=white)
-[![GitHub Actions workflows](https://img.shields.io/badge/GitHub_Actions-CI_workflows-24292F?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
+[![OpsPilot CI](https://github.com/MeghanaBVSS/OpsPilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MeghanaBVSS/OpsPilot/actions/workflows/ci.yml)
 
 [Incident walkthrough](#one-outage-three-questions) · [Architecture](#architecture) · [Run locally](#run-locally) · [Tests](#testing-and-delivery) · [Technical guides](#technical-guides)
 
@@ -198,6 +198,26 @@ Open **[https://127.0.0.1:8443/login](https://127.0.0.1:8443/login)**. Find `OPS
 .\deploy\start.ps1 -NoBuild
 ```
 
+## Optional recruiter demo
+
+Use the **isolated smoke project** for a guided outage with synthetic data. It uses the same port as the regular stack, so run one project at a time. Complete the certificate setup above first. Install Node.js 22.17+ in the 22.x series and run these commands from the repository root.
+
+```powershell
+# If the regular project is running, stop it first. Volumes are retained.
+.\deploy\stop.ps1
+npm ci --prefix OpsPilot.Web
+.\deploy\start.ps1 -Smoke
+.\deploy\smoke.ps1 -Demo
+```
+
+Use the login link above with the credentials in `.local/smoke.env`. The demo uses the existing smoke administrator and the authenticated API. It creates Demo Store → Demo Checkout → Demo Payments, induces a brief outage on the shared smoke simulator and restores healthy mode. Other **synthetic** probes pointing at that simulator can also record the outage. Keep business workloads out of this project.
+
+1. Open **Dependencies** and select **Demo Payments** to find the two consumers.
+2. Open **Incidents**, search for **Demo Payments**, then follow the recovered incident to **Root cause analysis**.
+3. In **Log Explorer**, filter by Demo Payments to inspect the baseline and the burst of synthetic checkout timeouts. Rolling anomaly windows expire. Saved incident history remains available.
+
+Re-running the demo reuses the existing demo services and incident when present. It does not reset the database. Stop the demo with `.\deploy\stop.ps1 -Smoke`. To return to previously built regular images, use `.\deploy\start.ps1 -NoBuild`.
+
 ## Testing and delivery
 
 With .NET 10 SDK and Node.js 22.17+ in the 22.x series installed, run the same application checks defined in [CI](.github/workflows/ci.yml).
@@ -213,15 +233,15 @@ npm test
 Pop-Location
 ```
 
-GitHub Actions defines backend and Angular jobs followed by [isolated container validation](.github/workflows/containers.yml). The latter runs SQL-backed tests, reapplies migrations and runs Chrome smoke scenarios through Playwright. Manual dispatch can produce an image archive and checksum. Deployment remains manual. The CI badge links to the workflow definition and makes no claim about hosted runs.
+GitHub Actions defines backend and Angular jobs followed by [isolated container validation](.github/workflows/containers.yml). The latter runs SQL-backed tests, reapplies migrations and runs Chrome smoke scenarios through Playwright. Manual dispatch can produce an image archive and checksum. Deployment remains manual. The badge tracks the latest workflow status on main.
 
-The [local validation record](PROJECT_STATUS.md) reports 151 passing SQL-enabled xUnit tests. A separate [functional audit](FUNCTIONAL_AUDIT.md) exercised 71 of 76 controller operations, including negative cases. See [test results](TEST_RESULTS.md) for the distinction between requests, successful outcomes and blocked workflows. For isolated browser testing, follow the [smoke instructions](DEPLOYMENT.md). Both stacks use the same loopback port.
+The [portfolio regression run](TEST_RESULTS.md#portfolio-regression-run) passed all 155 SQL-enabled xUnit tests and 17 frontend tests. The tests cover successful manual resolution and two overlapping closure requests. The expanded Chrome Playwright suite passed against the isolated Docker stack. A separate [functional audit](FUNCTIONAL_AUDIT.md) exercised 71 of 76 controller operations, including negative cases. See [test results](TEST_RESULTS.md) for the distinction between requests, successful outcomes and blocked workflows. For isolated browser testing, follow the [smoke instructions](DEPLOYMENT.md). Both stacks use the same loopback port.
 
 ## Known limitations
 
 - Docker defaults to the Mock Copilot provider with external requests disabled. The local-development gate blocks Copilot, generated postmortems and handovers in this deployment. Chaos Lab controls are also disabled.
 - Dependency creation is available through the API. The Angular graph supports inspection only.
-- The audit found short incident ID search, restricted ownership labels and missing-telemetry badges need correction. See the [bug report](BUG_REPORT.md).
+- The [audit follow-up](BUG_REPORT.md) tracks seven corrections and their regression coverage. A healthy probe and a successful manual resolution are separate test cases.
 - This configuration targets a local demonstration. Production rollout would require managed secrets, trusted database certificates and a plan for durable event delivery.
 
 ## Technical guides
